@@ -174,7 +174,7 @@
         /* --- ПАГИНАЦИЯ (ТОЧКИ) 1 В 1 --- */
         .swiper-pagination {
             position: relative;
-            margin-top: 15px;
+            margin-top:-15px;
             display: flex;
             justify-content: center;
             align-items: center;
@@ -191,7 +191,10 @@
             margin: 0 !important;
             transition: all 0.3s ease;
         }
-
+        /* Приховуємо бігучу строку, коли картка перевернута */
+.card.flipped .ticker-text {
+    display: none !important;
+}
         .swiper-pagination-bullet-active {
             background: #ffffff;
             transform: scale(1.15);
