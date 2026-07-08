@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Дія</title>
+    
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.css" />
+
+    <style>
+        @font-face {
+            font-family: 'e-UkraineHead-Regular';
+            src: url('e-UkraineHead-Regular.otf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        * { 
+            box-sizing: border-box; 
+            -webkit-tap-highlight-color: transparent; 
+        }
+
+        /* Запрет выделения текста и элементов */
+        body, html, img, div {
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+            user-select: none;
+        }
+
+        /* Запрет скачивания и перетаскивания картинок */
+        img {
+            -webkit-user-drag: none;
+            pointer-events: none;
+        }
+
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #000; }
+
+        .base-layer { position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; }
+        #content-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: 10; }
+
+        /* ЭКРАНЫ */
+        .screen { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: none; }
+        .screen > img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* СКРОЛЛ ДЛЯ СТРІЧКИ И СЕРВІСІВ */
+        #view-news, #view-services {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            overflow-y: auto; 
+            overflow-x: hidden;
+            -webkit-overflow-scrolling: touch;
+            z-index: 20;
+        }
+
+        #view-news::-webkit-scrollbar, #view-services::-webkit-scrollbar { display: none; }
+        #view-news, #view-services { -ms-overflow-style: none; scrollbar-width: none; }
+
+        #view-news img, #view-services img {
+            width: 100%; height: auto;
+            display: block; padding-bottom: 110px;
+        }
+
+        /* СВАЙПЕР ДЛЯ ДОКУМЕНТОВ */
+        .doc-container {
+            width: 100%; height: 100%;
+            padding-top: 12vh;
+            flex-direction: column;
+        }
+
+        .swiper { width: 100%; height: auto; overflow: visible; }
+
+        .swiper-slide {
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            perspective: 2000px;
+        }
+
+        /* КАРТОЧКА */
+        .card {
+            width: 100%;
+            aspect-ratio: 345 / 495;
+            position: relative;
+            transition: transform 0.6s cubic-bezier(0.2, 1, 0.3, 1);
+            transform-style: preserve-3d;
+            cursor: pointer;
+        }
+
+        .card.flipped { transform: rotateY(180deg); }
+
+        .face {
+            position: absolute; 
+            width: 100%; height: 100%;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .face img { 
+            width: 100%; height: 100%; 
+            object-fit: cover; display: block;
+        }
+        
+        .face.back { 
+            transform: rotateY(180deg);
+            background: transparent;
+        }
+
+        /* --- СТИЛИ ДЛЯ ТАЙМЕРА НАД QR-КОДОМ --- */
+        .qr-timer {
+            position: absolute;
+            top: 6.5%;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-family: 'e-UkraineHead-Regular', -apple-system, sans-serif;
+            font-size: 12px;
+            color: #7d7d7d;
+            z-index: 25;
+            pointer-events: none;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+
+        /* --- БЕГУЩАЯ СТРОКА 1 В 1 ПО ОРИГИНАЛУ --- */
+        .ticker-text {
+            position: absolute;
+            top: 60.5%; /* Идеальная посадка по высоте на карте */
+            left: 35px;
+            width: 325px;
+            height: 26px;
+            overflow: hidden;
+            white-space: nowrap;
+            z-index: 20;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+
+            /* Фирменный салатово-зеленый полупрозрачный фон */
+            background: rgba(182, 230, 120, 0.65);
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+        }
+
+        .ticker-track {
+            display: flex;
+            width: max-content;
+            will-change: transform;
+            animation: marquee 11s linear infinite;
+        }
+
+        .ticker-content {
+            display: inline-block;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "e-UkraineHead-Regular", sans-serif;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: #1a1a1a;
+            letter-spacing: -0.1px;
+        }
+
+        /* Бесконечная прокрутка без дыр */
+        @keyframes marquee {
+            0%   { transform: translate3d(0, 0, 0); }
+            100% { transform: translate3d(-50%, 0, 0); }
+        }
+
+        /* --- ПАГИНАЦИЯ (ТОЧКИ) 1 В 1 --- */
+        .swiper-pagination {
+            position: relative;
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 8px;
+            z-index: 30;
+        }
+
+        .swiper-pagination-bullet {
+            width: 7px;
+            height: 7px;
+            background: rgba(255, 255, 255, 0.45);
+            opacity: 1;
+            border-radius: 50%;
+            margin: 0 !important;
+            transition: all 0.3s ease;
+        }
+
+        .swiper-pagination-bullet-active {
+            background: #ffffff;
+            transform: scale(1.15);
+            box-shadow: 0 0 4px rgba(255, 255, 255, 0.6);
+        }
+
+        .active-flex { display: flex !important; }
+        .active { display: block !important; }
+
+        /* ТУЛБАР */
+        .nav-overlay { 
+            position: fixed; bottom: 0; left: 0; 
+            width: 100%; z-index: 999999;
+            display: flex; line-height: 0;
+        }
+
+        .toolbar-bg { width: 100%; height: auto; display: block; pointer-events: none; }
+        .nav-items-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; display: flex; }
+        .nav-item { flex: 1; height: 100%; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <img src="background.png" class="base-layer">
+
+    <div id="content-layer">
+        
+        <div id="view-news" class="screen">
+            <img src="news.png"> 
+        </div>
+
+        <div id="view-docs" class="doc-container screen active-flex">
+            <div class="swiper mySwiper">
+                <div class="swiper-wrapper">
+                    
+                    <div class="swiper-slide">
+                        <div class="card" onclick="flipCard(this)">
+                            <div class="face front">
+                                <img src="e_document.png">
+                                <div class="ticker-text">
+                                    <div class="ticker-track">
+                                        <span class="ticker-content"></span>
+                                        <span class="ticker-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="face back">
+                                <img src="qrcode1.png">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="swiper-slide">
+                        <div class="card" onclick="flipCard(this)">
+                            <div class="face front">
+                                <img src="podatki.png">
+                                <div class="ticker-text">
+                                    <div class="ticker-track">
+                                        <span class="ticker-content"></span>
+                                        <span class="ticker-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="face back">
+                                <div class="qr-timer">Код діятиме ще <span class="countdown">3:00</span> хв</div>
+                                <img src="qrcode.png">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="swiper-slide">
+                        <div class="card" onclick="flipCard(this)">
+                            <div class="face front">
+                                <img src="passport.png">
+                                <div class="ticker-text">
+                                    <div class="ticker-track">
+                                        <span class="ticker-content"></span>
+                                        <span class="ticker-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="face back">
+                                <div class="qr-timer">Код діятиме ще <span class="countdown">3:00</span> хв</div>
+                                <img src="qrcode.png">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="swiper-slide">
+                        <div class="card" onclick="flipCard(this)">
+                            <div class="face front">
+                                <img src="zak_passport.png">
+                                <div class="ticker-text">
+                                    <div class="ticker-track">
+                                        <span class="ticker-content"></span>
+                                        <span class="ticker-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="face back">
+                                <img src="qrcode1.png">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="swiper-slide">
+                        <div class="card" onclick="flipCard(this)">
+                            <div class="face front">
+                                <img src="drive.png">
+                                <div class="ticker-text">
+                                    <div class="ticker-track">
+                                        <span class="ticker-content"></span>
+                                        <span class="ticker-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="face back">
+                                <div class="qr-timer">Код діятиме ще <span class="countdown">3:00</span> хв</div>
+                                <img src="qrcode.png">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="swiper-slide">
+                        <div class="card" onclick="flipCard(this)">
+                            <div class="face front">
+                                <img src="car.png">
+                                <div class="ticker-text" style="top: 66.5%;">
+                                    <div class="ticker-track">
+                                        <span class="ticker-content"></span>
+                                        <span class="ticker-content"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="face back">
+                                <div class="qr-timer">Код діятиме ще <span class="countdown">3:00</span> хв</div>
+                                <img src="qrcode.png">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="swiper-pagination"></div>
+            </div>
+        </div>
+
+        <div id="view-ai" class="screen"><img src="ai.png"></div>
+        <div id="view-services" class="screen"><img src="services.png"></div>
+        <div id="view-menu" class="screen"><img src="menu.png"></div>
+    </div>
+
+    <nav class="nav-overlay" id="menu-bar">
+        <img src="toolbar-docs.png" id="toolbar-img" class="toolbar-bg">
+        <div class="nav-items-container">
+            <div class="nav-item" onclick="show('news')"></div>
+            <div class="nav-item" onclick="show('docs')"></div>
+            <div class="nav-item" onclick="show('ai')"></div>
+            <div class="nav-item" onclick="show('services')"></div>
+            <div class="nav-item" onclick="show('menu')"></div>
+        </div>
+    </nav>
+
+    <script src="https://cdn.jsdelivr.net/npm/swiper@11/swiper-bundle.min.js"></script>
+
+    <script>
+        // Динамічна установка поточної дати та часу у бегучу стрічку
+        function updateDocumentTimestamps() {
+            const now = new Date();
+            const hours = String(now.getHours()).padStart(2, '0');
+            const minutes = String(now.getMinutes()).padStart(2, '0');
+            const day = String(now.getDate()).padStart(2, '0');
+            const month = String(now.getMonth() + 1).padStart(2, '0');
+            const year = now.getFullYear();
+
+            const formattedTime = `${hours}:${minutes}`;
+            const formattedDate = `${day}.${month}.${year}`;
+            const textSegment = `Документ оновлено о ${formattedTime} | ${formattedDate} • `;
+
+            const tickerTracks = document.querySelectorAll('.ticker-track');
+            tickerTracks.forEach(track => {
+                const contents = track.querySelectorAll('.ticker-content');
+                contents.forEach(span => {
+                    span.innerHTML = `${textSegment}${textSegment}&nbsp;`;
+                });
+            });
+        }
+
+        // Запуск оновлення дат під час завантаження
+        document.addEventListener('DOMContentLoaded', updateDocumentTimestamps);
+
+        // Запрет вызова меню правой кнопки мыши
+        document.addEventListener('contextmenu', function(e) {
+            e.preventDefault();
+        });
+
+        // Инициализация Swiper
+        const swiper = new Swiper('.mySwiper', {
+            slidesPerView: 'auto',
+            centeredSlides: true,
+            spaceBetween: 20,
+            grabCursor: true,
+            speed: 400,
+            pagination: {
+                el: '.swiper-pagination',
+                clickable: true
+            }
+        });
+
+        // Переворот карточки
+        function flipCard(cardElement) {
+            const countdownEl = cardElement.querySelector('.countdown');
+            
+            if (cardElement.classList.contains('flipped')) {
+                cardElement.classList.remove('flipped');
+            } else {
+                cardElement.classList.add('flipped');
+                if (countdownEl) {
+                    startTimer(180, countdownEl);
+                }
+            }
+        }
+
+        // Таймер для обратной стороны
+        let timerInterval;
+        function startTimer(duration, display) {
+            clearInterval(timerInterval);
+            let timer = duration;
+            
+            function updateDisplay() {
+                let minutes = parseInt(timer / 60, 10);
+                let seconds = parseInt(timer % 60, 10);
+
+                seconds = seconds < 10 ? "0" + seconds : seconds;
+                display.textContent = minutes + ":" + seconds;
+
+                if (--timer < 0) {
+                    timer = duration;
+                }
+            }
+
+            updateDisplay();
+            timerInterval = setInterval(updateDisplay, 1000);
+        }
+
+        // Переключение вкладок меню
+        const toolbarImg = document.getElementById('toolbar-img');
+        const toolbarStates = {
+            'news': 'toolbar-news.png',
+            'docs': 'toolbar-docs.png',
+            'ai': 'toolbar-ai.png',
+            'services': 'toolbar-services.png',
+            'menu': 'toolbar-menu.png'
+        };
+
+        function show(screenId) {
+            const screens = ['view-news', 'view-docs', 'view-ai', 'view-services', 'view-menu'];
+            screens.forEach(s => {
+                const el = document.getElementById(s);
+                if (el) el.classList.remove('active', 'active-flex');
+            });
+
+            const target = document.getElementById('view-' + screenId);
+            if (target) {
+                if (screenId === 'docs') target.classList.add('active-flex');
+                else target.classList.add('active');
+            }
+
+            if (toolbarStates[screenId]) {
+                toolbarImg.src = toolbarStates[screenId];
+            }
+        }
+    </script>
+</body>
+</html>
